@@ -482,10 +482,18 @@
         },
         {
           "@type": "Question",
+          "name": "Why does Dolphin say \"Access denied\" for Google Drive?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Because Google blocked KDE's built-in access to Drive. A KDE developer explained in the bug report that KDE couldn't meet Google's requirements for re-certification."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "So which one should you install?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Want a folder that just works, on KDE especially: AstraDrive. Want scripts, servers or backups: rclone."
+            "text": "Want your whole Drive as a folder with offline editing: AstraDrive. Want scripts, servers or backups: rclone."
           }
         }
       ]
@@ -548,7 +556,7 @@
       <div class="article-meta">
         <span class="article-date">Dec 23, 2026</span>
         <span class="article-tag">Linux</span>
-        <span class="article-reading">5 min read</span>
+        <span class="article-reading">6 min read</span>
       </div>
       <h1>Google Drive on Linux in 2026: 8 Clients Compared</h1>
       <p class="article-lede">Google doesn't make a Drive app for Linux, so you pick a third-party one. Use rclone if you like the command line or run servers. Use Insync if you want paid support and don't mind closed source. Use AstraDrive if you want your whole Drive as a normal folder with offline editing, for free. The table below has the rest.</p>
@@ -564,6 +572,7 @@
           <li><a href="#can-rclone-mount-edit-google-drive-files-offline">Can rclone mount edit Google Drive files offline?</a></li>
           <li><a href="#does-rclone-still-work-with-google-drive-in-2026">Does rclone still work with Google Drive in 2026?</a></li>
           <li><a href="#does-google-drive-still-work-in-ubuntus-file-manager">Does Google Drive still work in Ubuntu's file manager?</a></li>
+          <li><a href="#why-does-dolphin-say-access-denied-for-google-drive">Why does Dolphin say "Access denied" for Google Drive?</a></li>
           <li><a href="#so-which-one-should-you-install">So which one should you install?</a></li>
         </ul>
       </nav>
@@ -635,7 +644,7 @@
       <td><a href="https://apps.kde.org/kio_gdrive/">KIO GDrive</a></td>
       <td>Free</td>
       <td>Yes</td>
-      <td>Opens Drive inside KDE apps</td>
+      <td>Opens Drive inside KDE apps, but <a href="https://bugs.kde.org/show_bug.cgi?id=500335">blocked by Google</a> unless you add your own client</td>
       <td>Not described on its page</td>
       </tr>
       </tbody>
@@ -643,7 +652,7 @@
       <p>There are two kinds here. <strong>Sync tools</strong> keep a full copy of the folders you choose, so everything works offline but it takes disk space. <strong>Mounts</strong> show the whole Drive and fetch a file when you open it, so they take almost no space but usually need internet. AstraDrive and NextGDrive are mounts that can also keep chosen files on disk.</p>
       <h2 id="what-is-the-best-free-google-drive-client-for-linux"><a class="anchor" href="#what-is-the-best-free-google-drive-client-for-linux" aria-label="Link to this section"></a>What is the best free Google Drive client for Linux?</h2>
       <p>It depends on whether you want a folder or a command.</p>
-      <p><strong>Pick AstraDrive if you want what Drive for desktop does on Windows.</strong> Your whole Drive is one folder. You mark files or folders as available offline and edit them without internet, and they upload when you're back. In KDE's Dolphin you get status icons and a right-click menu. The catches: it's new, it only does Google Drive, you set up your own free Google client, Google Docs open in the browser, and "Shared with me" isn't shown.</p>
+      <p><strong>Pick AstraDrive if you want what Drive for desktop does on Windows.</strong> Your whole Drive is one folder. You mark files or folders as available offline and edit them without internet, and they upload when you're back. In Dolphin on Plasma 5.27 you get status icons and a right-click menu. On Plasma 6 the folder is there, but not the icons or the menu yet. The catches: it's new, it only does Google Drive, you set up your own free Google client, Google Docs open in the browser, and "Shared with me" isn't shown.</p>
       <p><img loading="lazy" style="max-width:100%;height:auto;border-radius:10px;border:1px solid var(--border);margin:8px 0;" alt="Google Drive files in KDE's Dolphin through AstraDrive: ticks on offline files, clouds on online-only ones, and a menu with Available Offline" src="/assets/apps/astradrive/dolphin.webp"></p>
       <p><strong>Pick rclone if you script things.</strong> It's been around for years, supports dozens of cloud services, and runs fine on a server with no screen. It's the safest choice for backups.</p>
       <p><strong>Pick NextGDrive if you want packages or a mirror.</strong> It has .deb, .rpm, Flatpak and AppImage downloads and a two-way mirror mode. AstraDrive began from NextGDrive 1.0.3, and we dropped mirror mode to focus on the on-demand folder.</p>
@@ -667,8 +676,11 @@
       <p>If your new ID makes you sign in again every week, that's a Google setting, not an rclone bug. Here's <a href="/blog/google-oauth-refresh-token-expires-7-days/">why it happens and how to stop it</a>.</p>
       <h2 id="does-google-drive-still-work-in-ubuntus-file-manager"><a class="anchor" href="#does-google-drive-still-work-in-ubuntus-file-manager" aria-label="Link to this section"></a>Does Google Drive still work in Ubuntu's file manager?</h2>
       <p>Not in Ubuntu 26.04. GNOME 50 removed Google Drive from its Files app, and Ubuntu 26.04 ships GNOME 50. Ubuntu 24.04 still has it. I wrote up <a href="/blog/google-drive-gnome-50-ubuntu-26-04/">what happened and what works instead</a>.</p>
+      <h2 id="why-does-dolphin-say-access-denied-for-google-drive"><a class="anchor" href="#why-does-dolphin-say-access-denied-for-google-drive" aria-label="Link to this section"></a>Why does Dolphin say "Access denied" for Google Drive?</h2>
+      <p>Because Google blocked KDE's built-in access to Drive. A KDE developer <a href="https://bugs.kde.org/show_bug.cgi?id=500335">explained in the bug report</a> that KDE couldn't meet Google's requirements for re-certification. The report was still open when I checked, and someone confirmed it on Plasma 6.7 in July 2026. You can still add your Google account, so it looks like a problem on your computer, but it isn't.</p>
+      <p>There are two ways around it. You can give KDE your own Google client, and <a href="https://discuss.kde.org/t/how-to-make-google-drive-work-for-you-for-a-while-at-least/34697">this KDE forum guide</a> walks through it, though its author calls it an ongoing hassle. Or use a client that makes a normal folder, such as AstraDrive or rclone, and open that folder in Dolphin.</p>
       <h2 id="so-which-one-should-you-install"><a class="anchor" href="#so-which-one-should-you-install" aria-label="Link to this section"></a>So which one should you install?</h2>
-      <p>Want a folder that just works, on KDE especially: <a href="https://raeduslabs.com/astradrive/">AstraDrive</a>. Want scripts, servers or backups: rclone. Want paid support or several clouds in one app: Insync. Whichever you pick, try it on a few files you can afford to lose first, and keep a separate backup. Sync isn't backup.</p>
+      <p>Want your whole Drive as a folder with offline editing: <a href="https://raeduslabs.com/astradrive/">AstraDrive</a>. Want scripts, servers or backups: rclone. Want paid support or several clouds in one app: Insync. Whichever you pick, try it on a few files you can afford to lose first, and keep a separate backup. Sync isn't backup.</p>
     </div>
 
     <div class="separator"></div>
