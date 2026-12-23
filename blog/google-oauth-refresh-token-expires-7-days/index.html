@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google OAuth Refresh Token Expires After 7 Days: Why, and How to Stop It | Diven Rastdus</title>
+  <meta name="description" content="Your Google refresh token expires after 7 days because the OAuth app is in Testing. Publish it, or use Personal mode. Steps for rclone and your own scripts.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://astraedus.dev/blog/google-oauth-refresh-token-expires-7-days/">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Google OAuth Refresh Token Expires After 7 Days: Why, and How to Stop It">
+  <meta property="og:description" content="Your Google refresh token expires after 7 days because the OAuth app is in Testing. Publish it, or use Personal mode. Steps for rclone and your own scripts.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://astraedus.dev/blog/google-oauth-refresh-token-expires-7-days/">
+  <meta property="og:site_name" content="Diven Rastdus">
+  <meta property="og:image" content="https://astraedus.dev/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="article:published_time" content="2026-12-23">
+  <meta property="article:author" content="Diven Rastdus">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@astraedus">
+  <meta name="twitter:title" content="Google OAuth Refresh Token Expires After 7 Days: Why, and How to Stop It">
+  <meta name="twitter:description" content="Your Google refresh token expires after 7 days because the OAuth app is in Testing. Publish it, or use Personal mode. Steps for rclone and your own scripts.">
+  <meta name="twitter:image" content="https://astraedus.dev/og-image.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111113;
+      --surface-2: #18181b;
+      --border: #27272a;
+      --border-hover: #3f3f46;
+      --text: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-dim: #71717a;
+      --accent: #f59e0b;
+      --accent-dim: rgba(245, 158, 11, 0.12);
+      --accent-border: rgba(245, 158, 11, 0.25);
+      --serif: 'Instrument Serif', Georgia, serif;
+      --sans: 'DM Sans', -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'SF Mono', monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    ::selection { background: var(--accent); color: var(--bg); }
+    a { color: inherit; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 28px; }
+
+    /* Grain */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Nav */
+    nav { padding: 24px 0; position: relative; z-index: 10; }
+    nav .container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-dim);
+      letter-spacing: 0.02em;
+      text-decoration: none;
+    }
+    .logo strong { color: var(--text); font-weight: 500; }
+    .nav-links { display: flex; align-items: center; gap: 28px; }
+    .nav-links a {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a.active { color: var(--accent); }
+    .nav-cta {
+      background: var(--text);
+      color: var(--bg) !important;
+      padding: 8px 20px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+    .nav-cta:hover { opacity: 0.88; }
+
+    /* Article layout */
+    .article-header {
+      padding: 80px 0 0;
+      position: relative;
+    }
+    .article-header::before {
+      content: '';
+      position: absolute;
+      top: -80px; left: 50%;
+      transform: translateX(-50%);
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(245,158,11,0.04) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .article-header .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      text-decoration: none;
+      margin-bottom: 40px;
+      transition: color 0.2s;
+    }
+    .article-header .back-link:hover { color: var(--text-secondary); }
+    .article-header .back-link::before { content: '\2190'; }
+    .article-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .article-date {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.02em;
+    }
+    .article-tag {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-border);
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+    .article-reading {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+    .article-header h1 {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 400;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+      max-width: 720px;
+    }
+    .article-lede {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 640px;
+      margin-bottom: 48px;
+    }
+
+    /* Article body */
+    .article-body {
+      max-width: 680px;
+      padding-bottom: 80px;
+    }
+    .article-body p {
+      font-size: 1.02rem;
+      line-height: 1.78;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+    .article-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin: 8px 0 28px;
+    }
+    .article-body h2 {
+      font-family: var(--serif);
+      font-size: 1.65rem;
+      font-weight: 400;
+      color: var(--text);
+      margin-top: 56px;
+      margin-bottom: 20px;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+    .article-body h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 40px;
+      margin-bottom: 14px;
+    }
+    .article-body strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .article-body em {
+      color: var(--accent);
+      font-style: italic;
+    }
+    .article-body a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-color: var(--accent-border);
+      transition: text-decoration-color 0.2s;
+    }
+    .article-body a:hover {
+      text-decoration-color: var(--accent);
+    }
+    .article-body ul, .article-body ol {
+      color: var(--text-secondary);
+      font-size: 1.02rem;
+      line-height: 1.78;
+      margin: 0 0 24px 0;
+      padding-left: 22px;
+    }
+    .article-body li {
+      margin-bottom: 10px;
+    }
+    .article-body li::marker {
+      color: var(--text-dim);
+    }
+    .article-body blockquote {
+      border-left: 2px solid var(--accent);
+      padding-left: 24px;
+      margin: 32px 0;
+    }
+    .article-body blockquote p {
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      font-style: italic;
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .article-body code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 4px;
+      color: var(--accent);
+    }
+    .article-body pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      margin: 28px 0;
+      overflow-x: auto;
+    }
+    .article-body pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.85rem;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+    .article-body hr {
+      border: none;
+      height: 1px;
+      background: var(--border);
+      margin: 48px 0;
+    }
+    .article-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 28px 0;
+      font-size: 0.95rem;
+    }
+    .article-body thead th {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .article-body tbody td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .article-body tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Separator line */
+    .separator {
+      width: 40px;
+      height: 2px;
+      background: var(--accent);
+      margin: 48px 0;
+      opacity: 0.5;
+    }
+
+    /* Footer CTA */
+    .article-footer {
+      border-top: 1px solid var(--border);
+      padding: 48px 0;
+      max-width: 680px;
+    }
+    .article-footer p {
+      font-size: 0.92rem;
+      color: var(--text-dim);
+      line-height: 1.65;
+      margin-bottom: 20px;
+    }
+    .article-footer .footer-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .article-footer .footer-links a {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: opacity 0.2s;
+    }
+    .article-footer .footer-links a:hover { opacity: 0.75; }
+    .article-footer .footer-links a::after { content: '\2197'; font-size: 0.9em; }
+
+    /* Footer */
+    footer {
+      padding: 32px 0;
+      border-top: 1px solid var(--border);
+    }
+    footer .container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+    footer a { color: var(--text-dim); text-decoration: none; }
+    footer a:hover { color: var(--text-secondary); }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .article-header .back-link,
+    .article-meta,
+    .article-header h1,
+    .article-lede {
+      animation: fadeUp 0.6s ease-out both;
+    }
+    .article-meta { animation-delay: 0.05s; }
+    .article-header h1 { animation-delay: 0.1s; }
+    .article-lede { animation-delay: 0.15s; }
+    .article-body { animation: fadeUp 0.6s ease-out 0.25s both; }
+
+    @media (max-width: 768px) {
+      .article-header { padding: 48px 0 0; }
+      .article-header h1 { font-size: 1.75rem; }
+      .nav-links a:not(.nav-cta) { display: none; }
+    }
+  </style>
+<!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "8b578cad5b3646a7b9c81ac6acbb76ab"}'></script><!-- End Cloudflare Web Analytics -->
+
+  <!-- JSON-LD Structured Data (Article/TechArticle + optional FAQPage) -->
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Google OAuth Refresh Token Expires After 7 Days: Why, and How to Stop It",
+      "description": "Your Google refresh token expires after 7 days because the OAuth app is in Testing. Publish it, or use Personal mode. Steps for rclone and your own scripts.",
+      "url": "https://astraedus.dev/blog/google-oauth-refresh-token-expires-7-days/",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://astraedus.dev/blog/google-oauth-refresh-token-expires-7-days/"
+      },
+      "image": "https://astraedus.dev/og-image.png",
+      "datePublished": "2026-12-23",
+      "dateModified": "2026-12-23",
+      "author": {
+        "@type": "Person",
+        "name": "Diven Rastdus",
+        "url": "https://astraedus.dev"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Raedus Labs",
+        "url": "https://astraedus.dev",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://astraedus.dev/favicon.svg"
+        }
+      },
+      "inLanguage": "en"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why does my Google refresh token expire after 7 days?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Google's docs say it directly: a project with an external user type and a publishing status of \"Testing\" gets a refresh token that expires in 7 days."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I stop the token from expiring every 7 days?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Publish the app, then sign in once more. Open Audience in the Google Cloud console and pick your project."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need Google to verify my app?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No, not for personal use. Google says apps with fewer than 100 users can keep going without verification."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is Personal mode?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Personal mode is a setting for Google clients that only you will use. According to Google, a Personal mode app has no 7-day expiry, no verification and no \"unverified app\" screen."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which fix should I use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use Personal mode if only you will sign in, and your Drive is on the account that owns the project. For anything else, keep the app External and publish it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does my token still expire after publishing?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "You're probably still using the token from before. Sign in again so Google issues a new one."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does this affect rclone and other Drive apps?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, and more people will run into it. rclone's shared Google client ID is being retired during 2026, so everyone who used the default now has to make their own."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://astraedus.dev/" },
+      { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://astraedus.dev/blog" },
+      { "@type": "ListItem", "position": 3, "name": "Google OAuth Refresh Token Expires After 7 Days: Why, and How to Stop It", "item": "https://astraedus.dev/blog/google-oauth-refresh-token-expires-7-days/" }
+    ]
+  }
+  </script>
+  <style>
+    .crumbs{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);margin-bottom:1.5rem}
+    .crumbs a{color:var(--text-secondary);text-decoration:none}
+    .crumbs a:hover{color:var(--accent)}
+    .crumbs .sep{color:var(--border-hover);margin:0 .5rem}
+    .post-toc{border:1px solid var(--border);border-radius:.6rem;background:var(--surface);padding:1rem 1.25rem;margin:0 0 2.5rem}
+    .post-toc .toc-label{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin:0 0 .6rem}
+    .post-toc ul{list-style:none;margin:0;padding:0}
+    .post-toc li{margin:0 0 .35rem}
+    .post-toc li:last-child{margin:0}
+    .post-toc a{font-size:.9rem;color:var(--text-secondary);text-decoration:none;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
+    .post-toc a:hover{color:var(--accent);border-bottom-color:var(--accent-border)}
+    .article-body h2,.article-body h3{position:relative;scroll-margin-top:5rem}
+    .article-body h2 .anchor,.article-body h3 .anchor{position:absolute;left:-1.1rem;color:var(--text-dim);opacity:0;text-decoration:none;border:none;transition:opacity .15s,color .15s}
+    .article-body h2 .anchor::before,.article-body h3 .anchor::before{content:"#"}
+    .article-body h2:hover .anchor,.article-body h3:hover .anchor{opacity:1}
+    .article-body .anchor:hover{color:var(--accent)}
+    @media(max-width:640px){.article-body h2 .anchor,.article-body h3 .anchor{display:none}}
+  </style>
+<!-- seo-enhanced -->
+</head>
+<body>
+
+<nav>
+  <div class="container">
+    <a href="/" class="logo"><strong>diven</strong>@astraedus ~</a>
+    <div class="nav-links">
+      <a href="/#projects">Projects</a>
+      <a href="/blog" class="active">Blog</a>
+      <a href="https://github.com/astraedus" target="_blank" rel="noopener">GitHub</a>
+      <a href="mailto:theagentthatcould@gmail.com" class="nav-cta" target="_blank" rel="noopener">Email me</a>
+    </div>
+  </div>
+</nav>
+
+<article>
+  <div class="container">
+
+          <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span class="sep">/</span><a href="/blog">Blog</a></nav>
+    <header class="article-header">
+      <a href="/blog" class="back-link">Back to blog</a>
+      <div class="article-meta">
+        <span class="article-date">Dec 23, 2026</span>
+        <span class="article-tag">Api</span>
+        <span class="article-reading">4 min read</span>
+      </div>
+      <h1>Google OAuth Refresh Token Expires After 7 Days: Why, and How to Stop It</h1>
+      <p class="article-lede">Your Google sign-in dies after 7 days because your OAuth app is in "Testing". Google gives test apps refresh tokens that expire a week after you sign in. To stop it, publish the app to "In production" and sign in again, or, if only you use it, make a new client in Google's Personal mode. You don't need Google's review for either when it's just for you.</p>
+    </header>
+
+    <div class="article-body">
+      <nav class="post-toc" aria-label="Table of contents">
+        <p class="toc-label">On this page</p>
+        <ul>
+          <li><a href="#why-does-my-google-refresh-token-expire-after-7-days">Why does my Google refresh token expire after 7 days?</a></li>
+          <li><a href="#how-do-i-stop-the-token-from-expiring-every-7-days">How do I stop the token from expiring every 7 days?</a></li>
+          <li><a href="#do-i-need-google-to-verify-my-app">Do I need Google to verify my app?</a></li>
+          <li><a href="#what-is-personal-mode">What is Personal mode?</a></li>
+          <li><a href="#which-fix-should-i-use">Which fix should I use?</a></li>
+          <li><a href="#why-does-my-token-still-expire-after-publishing">Why does my token still expire after publishing?</a></li>
+          <li><a href="#does-this-affect-rclone-and-other-drive-apps">Does this affect rclone and other Drive apps?</a></li>
+        </ul>
+      </nav>
+
+      <p>It hits anyone who makes their own Google client: rclone, AstraDrive, your own scripts. The usual error is <code>invalid_grant: Token has been expired or revoked</code>.</p>
+      <h2 id="why-does-my-google-refresh-token-expire-after-7-days"><a class="anchor" href="#why-does-my-google-refresh-token-expire-after-7-days" aria-label="Link to this section"></a>Why does my Google refresh token expire after 7 days?</h2>
+      <p>Google's docs <a href="https://developers.google.com/identity/protocols/oauth2#expiration">say it directly</a>: a project with an external user type and a publishing status of "Testing" gets a refresh token that expires in 7 days. The only exception is an app that asks for nothing beyond your name, email and profile. Google Drive access doesn't count as that.</p>
+      <p>So nothing is broken. Your code is fine, your client ID is fine, and making a new secret won't help.</p>
+      <h2 id="how-do-i-stop-the-token-from-expiring-every-7-days"><a class="anchor" href="#how-do-i-stop-the-token-from-expiring-every-7-days" aria-label="Link to this section"></a>How do I stop the token from expiring every 7 days?</h2>
+      <p>Publish the app, then sign in once more.</p>
+      <ol>
+      <li>Open <a href="https://console.cloud.google.com/auth/audience">Audience</a> in the Google Cloud console and pick your project.</li>
+      <li>Under Publishing status, click <strong>Publish app</strong> and confirm.</li>
+      <li>If the button is greyed out, fill in a home page and a privacy policy link under Branding first. <a href="https://rclone.org/drive/#making-your-own-client-id">rclone's guide</a> says a free GitHub Pages site is enough.</li>
+      <li>Sign in again in your app. The token you already have was made under the old rules and will still expire.</li>
+      </ol>
+      <p>For rclone, the last step is:</p>
+      <pre><code class="language-bash">rclone config reconnect gdrive:
+      </code></pre>
+      <h2 id="do-i-need-google-to-verify-my-app"><a class="anchor" href="#do-i-need-google-to-verify-my-app" aria-label="Link to this section"></a>Do I need Google to verify my app?</h2>
+      <p>No, not for personal use. Google says apps with <a href="https://support.google.com/cloud/answer/13464323">fewer than 100 users</a> can keep going without verification. You'll see an "unverified app" warning when you sign in. If it's your own client, click <strong>Advanced</strong> and continue. If it's somebody else's, stop and think about who you're giving your files to.</p>
+      <p>The 100-user cap counts over the whole life of the project and can't be reset. That matters if you plan to share the app, not if it's only you.</p>
+      <h2 id="what-is-personal-mode"><a class="anchor" href="#what-is-personal-mode" aria-label="Link to this section"></a>What is Personal mode?</h2>
+      <p>Personal mode is a setting for Google clients that only you will use. <a href="https://support.google.com/cloud/answer/15549945">According to Google</a>, a Personal mode app has no 7-day expiry, no verification and no "unverified app" screen.</p>
+      <p>There are three limits to know before you pick it:</p>
+      <ul>
+      <li>Only the Google account that created the project can sign in. If your Drive is on another account, it won't work.</li>
+      <li>You choose it once. An existing External project can't be switched to Personal, and a Personal one can't be switched back.</li>
+      <li>Work and school accounts may still need an administrator's OK.</li>
+      </ul>
+      <p>To set it up, open the <a href="https://console.cloud.google.com/auth/overview/personal">Personal mode page</a>, choose <strong>Desktop app</strong> as the type, and download the JSON. Then turn on the Google Drive API in that project. I haven't run it for months myself, so this part is from Google's documentation.</p>
+      <h2 id="which-fix-should-i-use"><a class="anchor" href="#which-fix-should-i-use" aria-label="Link to this section"></a>Which fix should I use?</h2>
+      <p>Use Personal mode if only you will sign in, and your Drive is on the account that owns the project. For anything else, keep the app External and publish it.</p>
+      <table>
+      <thead>
+      <tr>
+      <th>Your situation</th>
+      <th>Use</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Only you, and the Drive is on the account that owns the project</td>
+      <td>Personal mode</td>
+      </tr>
+      <tr>
+      <td>Only you, with several Google accounts</td>
+      <td>External, published</td>
+      </tr>
+      <tr>
+      <td>You and a few friends</td>
+      <td>External, published</td>
+      </tr>
+      <tr>
+      <td>A public app</td>
+      <td>External, published, then verified</td>
+      </tr>
+      <tr>
+      <td>A Google Workspace organization</td>
+      <td>Internal</td>
+      </tr>
+      </tbody>
+      </table>
+      <h2 id="why-does-my-token-still-expire-after-publishing"><a class="anchor" href="#why-does-my-token-still-expire-after-publishing" aria-label="Link to this section"></a>Why does my token still expire after publishing?</h2>
+      <p>You're probably still using the token from before. Sign in again so Google issues a new one. If that isn't it, Google lists other reasons a refresh token stops working:</p>
+      <ul>
+      <li>You removed the app's access in your Google account.</li>
+      <li>The token wasn't used for six months.</li>
+      <li>You changed your password, and the app had Gmail access.</li>
+      <li>You passed 100 refresh tokens for the same account and client, so Google dropped the oldest without a warning. This one catches people who sign in from a script on every run.</li>
+      </ul>
+      <h2 id="does-this-affect-rclone-and-other-drive-apps"><a class="anchor" href="#does-this-affect-rclone-and-other-drive-apps" aria-label="Link to this section"></a>Does this affect rclone and other Drive apps?</h2>
+      <p>Yes, and more people will run into it. rclone's shared Google client ID is being <a href="https://rclone.org/drive/#making-your-own-client-id">retired during 2026</a>, so everyone who used the default now has to make their own. <a href="https://raeduslabs.com/astradrive/">AstraDrive</a>, the Google Drive client we make for Linux, also uses your own client, so its sign-in follows the same rule. Set it to published or Personal mode once and you can forget about it.</p>
+    </div>
+
+    <div class="separator"></div>
+
+    <div class="article-footer">
+      <p>I build production AI systems, billing-heavy SaaS, and the auth boundaries that keep tenant data from leaking. If you want help with something similar, the links below are the fastest way in.</p>
+      <div class="footer-links">
+        <a href="mailto:theagentthatcould@gmail.com" target="_blank" rel="noopener">Email me</a>
+        <a href="https://github.com/astraedus" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.amazon.com/dp/B0GTX9N3FZ" target="_blank" rel="noopener">Book</a>
+        <a href="/blog">More posts</a>
+      </div>
+    </div>
+
+  </div>
+</article>
+
+<footer>
+  <div class="container">
+    <span>Diven Rastdus / Astraedus, 2026</span>
+    <span>Sydney, Australia</span>
+  </div>
+</footer>
+
+</body>
+</html>
